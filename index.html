@@ -6,7 +6,7 @@
 <title>Kamera Tamu</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14211b;--sage:#e6eee8;--gold:#e9a23b;--card:#fff}
+:root{--ink:#14211b;--sage:#e6eee8;--gold:#e9a23b;--bad:#c62828}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;font:16px system-ui,sans-serif;color:var(--ink);background:var(--sage)}
 .scr{display:none;height:100%;position:fixed;inset:0}
@@ -15,29 +15,40 @@ html,body{height:100%;font:16px system-ui,sans-serif;color:var(--ink);background
 h1{font:600 34px/1.1 Fraunces,serif}
 p.sub{opacity:.75;line-height:1.4}
 input{width:100%;padding:14px;border:2px solid var(--ink);border-radius:10px;font-size:17px;background:#fff}
+input.bad{border-color:var(--bad);background:#fdeaea;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 button{font:inherit;cursor:pointer}
 .btn{padding:15px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600}
-.err{color:#b3261e;min-height:20px;font-size:14px}
-#cam{background:#000;flex-direction:column}
+.err{min-height:20px;font-size:14px;font-weight:600;color:var(--bad)}
+.err.on{background:#fdeaea;border-left:4px solid var(--bad);padding:10px 12px;border-radius:6px}
+#cam{background:#000}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(100%,150vw);aspect-ratio:2/3;overflow:hidden;background:#222}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cnt{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;background:rgba(0,0,0,.55);color:#fff;border-radius:14px;padding:8px 14px;display:flex;align-items:baseline;gap:6px;border:2px solid var(--gold)}
+#fr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cnt{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;background:rgba(0,0,0,.6);color:#fff;border-radius:14px;padding:8px 14px;display:flex;align-items:baseline;gap:6px;border:2px solid var(--gold)}
 #cnt b{font:600 30px Fraunces,serif;color:var(--gold)}
 #cnt span{font-size:12px}
-#who{position:absolute;top:calc(18px + env(safe-area-inset-top));right:14px;color:#fff;background:rgba(0,0,0,.45);border:0;border-radius:20px;padding:8px 12px;font-size:13px}
-#bar{position:absolute;bottom:0;left:0;right:0;padding:18px 28px calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.6))}
-.ic{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px}
-#shot{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:var(--gold)}
+.pill{position:absolute;right:14px;color:#fff;background:rgba(0,0,0,.55);border:0;border-radius:20px;padding:8px 12px;font-size:13px}
+#who{top:calc(18px + env(safe-area-inset-top))}
+#mir{top:calc(62px + env(safe-area-inset-top));display:none}
+#bar{position:absolute;bottom:0;left:0;right:0;padding:10px 24px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75))}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+#chips button{flex:none;border:1px solid #fff8;border-radius:16px;padding:6px 12px;background:#0006;color:#fff;font-size:13px}
+#chips button.on{background:var(--gold);color:#000;border-color:var(--gold)}
+#row{display:flex;justify-content:space-between;align-items:center}
+.ic{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px}
+#shot{width:70px;height:70px;border-radius:50%;border:5px solid #fff;background:var(--gold)}
 #shot:disabled{background:#777;opacity:.6}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
-#msg{position:absolute;left:20px;right:20px;top:42%;text-align:center;color:#fff;background:rgba(0,0,0,.7);border-radius:14px;padding:18px;display:none}
+#msg{position:absolute;left:20px;right:20px;top:36%;text-align:center;color:#fff;background:rgba(0,0,0,.75);border-radius:14px;padding:18px;display:none}
 #gal{flex-direction:column;background:var(--sage)}
 #gal header{display:flex;justify-content:space-between;align-items:center;padding:16px}
 #grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 3px 20px;align-content:start}
-#grid img{width:100%;aspect-ratio:1;object-fit:cover}
+#grid img{width:100%;aspect-ratio:2/3;object-fit:cover}
 #big{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 #big img{max-width:96%;max-height:80%}
 #big a{color:#fff}
-@media(prefers-reduced-motion:reduce){#flash{transition:none}}
+@media(prefers-reduced-motion:reduce){#flash{transition:none}input.bad{animation:none}}
 </style>
 </head>
 <body>
@@ -51,15 +62,19 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </section>
 
 <section id="cam" class="scr">
-  <video id="v" playsinline muted autoplay></video>
+  <div id="stage"><video id="v" playsinline muted autoplay></video><img id="fr" src="frame.webp" alt=""></div>
   <div id="cnt"><b id="n">20</b><span>foto lagi</span></div>
-  <button id="who"></button>
+  <button class="pill" id="who"></button>
+  <button class="pill" id="mir">Mirror: aktif</button>
   <div id="msg"></div>
   <div id="flash"></div>
   <div id="bar">
-    <button class="ic" id="mine" aria-label="Foto saya">▦</button>
-    <button id="shot" aria-label="Ambil foto"></button>
-    <button class="ic" id="flip" aria-label="Balik kamera">⟲</button>
+    <div id="chips"></div>
+    <div id="row">
+      <button class="ic" id="mine" aria-label="Foto saya">▦</button>
+      <button id="shot" aria-label="Ambil foto"></button>
+      <button class="ic" id="flip" aria-label="Balik kamera">⟲</button>
+    </div>
   </div>
   <input type="file" id="file" accept="image/*" capture="environment" hidden>
 </section>
@@ -77,16 +92,40 @@ import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.1
 import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,orderBy,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const $=s=>document.querySelector(s),S={face:"environment",busy:false};
+const $=s=>document.querySelector(s),S={face:"environment",busy:false,mirror:true,f:0};
 const show=id=>{document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id))};
 $("#title").textContent=EVENT_TITLE;
+const FW=1024,FH=1536,FR=$("#fr");
 
+// ===== Filter (satu definisi untuk preview CSS dan hasil foto) =====
+const FILTERS=[["Asli",{}],["Cerah kulit",{b:1.12,c:.95,s:1.1,sp:.12}],["Lembut",{b:1.08,c:.88,s:.95,sp:.06}],["Hitam putih",{g:1,c:1.1}],["Vintage",{b:1.05,c:.9,s:.85,sp:.5}]];
+const css=p=>`brightness(${p.b??1}) contrast(${p.c??1}) saturate(${p.s??1}) grayscale(${p.g??0}) sepia(${p.sp??0})`;
+const mm=(A,B)=>[0,1,2].flatMap(r=>[0,1,2].map(c=>A[r*3]*B[c]+A[r*3+1]*B[3+c]+A[r*3+2]*B[6+c]));
+function applyFilter(ctx,p){
+  const {b=1,c=1,s=1,g=0,sp=0}=p,k=1-g,q=1-sp;
+  const sat=[.213+.787*s,.715-.715*s,.072-.072*s,.213-.213*s,.715+.285*s,.072-.072*s,.213-.213*s,.715-.715*s,.072+.928*s];
+  const gr=[.2126+.7874*k,.7152-.7152*k,.0722-.0722*k,.2126-.2126*k,.7152+.2848*k,.0722-.0722*k,.2126-.2126*k,.7152-.7152*k,.0722+.9278*k];
+  const se=[.393+.607*q,.769-.769*q,.189-.189*q,.349-.349*q,.686+.314*q,.168-.168*q,.272-.272*q,.534-.534*q,.131+.869*q];
+  const M=mm(se,mm(gr,sat)),im=ctx.getImageData(0,0,FW,FH),d=im.data;
+  for(let i=0;i<d.length;i+=4){
+    const r=(d[i]*b-127.5)*c+127.5,g2=(d[i+1]*b-127.5)*c+127.5,bl=(d[i+2]*b-127.5)*c+127.5;
+    d[i]=M[0]*r+M[1]*g2+M[2]*bl;d[i+1]=M[3]*r+M[4]*g2+M[5]*bl;d[i+2]=M[6]*r+M[7]*g2+M[8]*bl;
+  }
+  ctx.putImageData(im,0,0);
+}
+FILTERS.forEach(([n],i)=>{const b=document.createElement("button");b.textContent=n;b.className=i?"":"on";
+  b.onclick=()=>{S.f=i;document.querySelectorAll("#chips button").forEach((x,j)=>x.classList.toggle("on",j===i));$("#v").style.filter=css(FILTERS[i][1])};$("#chips").append(b)});
+
+// ===== Login =====
 async function sha(t){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-
-async function enter(name,key){
+async function enter(name,key,chk){
   await auth.authStateReady();
   if(!auth.currentUser)await signInAnonymously(auth);
   S.uid=auth.currentUser.uid;S.key=key;S.name=name;
+  if(chk){
+    const nr=doc(db,"names",chk.nk),ns=await getDoc(nr);
+    if(ns.exists()){if(ns.data().v!==chk.v)throw new Error("pin")}else await setDoc(nr,{v:chk.v});
+  }
   const gr=doc(db,"guests",key);
   if(!(await getDoc(gr)).exists())await setDoc(gr,{name,count:0,createdAt:serverTimestamp()});
   localStorage.setItem("wc",JSON.stringify({name,key}));
@@ -100,28 +139,48 @@ async function sync(){
   const m=$("#msg");m.style.display=left?"none":"block";
   if(!left)m.textContent="Jatah fotomu sudah habis. Terima kasih sudah mengabadikan momen ini! Lihat hasilnya di tombol kiri bawah.";
 }
+const bad=(el,msg)=>{const e=$("#lerr");e.textContent=msg;e.classList.add("on");el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");el.focus()};
+document.querySelectorAll("#login input").forEach(i=>i.oninput=()=>{i.classList.remove("bad");$("#lerr").classList.remove("on");$("#lerr").textContent=""});
 $("#go").onclick=async()=>{
-  const name=$("#nm").value.trim(),pin=$("#pin").value,e=$("#lerr");e.textContent="";
-  if(name.length<2)return e.textContent="Isi nama kamu dulu.";
-  if(!/^\d{4}$/.test(pin))return e.textContent="PIN harus 4 angka.";
+  const name=$("#nm").value.trim(),pin=$("#pin").value;
+  $("#lerr").classList.remove("on");
+  if(name.length<2)return bad($("#nm"),"Isi nama kamu dulu.");
+  if(!/^\d{4}$/.test(pin))return bad($("#pin"),"PIN harus 4 angka.");
   $("#go").disabled=true;
-  try{await enter(name,await sha(SALT+"|"+name.toLowerCase().replace(/\s+/g," ")+"|"+pin))}
-  catch(x){e.textContent="Gagal masuk. Cek sinyal lalu coba lagi."}
+  try{
+    const nn=name.toLowerCase().replace(/\s+/g," ");
+    await enter(name,await sha(SALT+"|"+nn+"|"+pin),{nk:await sha(SALT+"|n|"+nn),v:await sha(SALT+"|v|"+nn+"|"+pin)});
+  }catch(x){
+    if(x.message==="pin"){$("#pin").value="";bad($("#pin"),"PIN salah, atau nama ini sudah dipakai tamu lain. Coba lagi, atau tambahkan inisial di namamu.")}
+    else bad($("#nm"),"Gagal masuk. Cek sinyal lalu coba lagi.");
+  }
   $("#go").disabled=false;
 };
 $("#who").onclick=()=>{if(confirm("Keluar? Kamu bisa masuk lagi dengan nama dan PIN yang sama.")){localStorage.removeItem("wc");stopCam();show("login")}};
 
+// ===== Kamera =====
+function view(){
+  const front=S.face==="user";
+  $("#mir").style.display=front?"block":"none";
+  $("#mir").textContent="Mirror: "+(S.mirror?"aktif":"mati");
+  $("#v").style.transform=front&&S.mirror?"scaleX(-1)":"";
+}
 async function startCam(){
-  stopCam();
+  stopCam();view();
   try{S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.face,width:{ideal:1920}},audio:false});$("#v").srcObject=S.stream}
-  catch(e){S.nocam=true}
+  catch(e){}
 }
 function stopCam(){S.stream&&S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
 $("#flip").onclick=()=>{S.face=S.face==="environment"?"user":"environment";startCam()};
+$("#mir").onclick=()=>{S.mirror=!S.mirror;view()};
 
-function compress(src,w,h){
-  const r=Math.min(1,1280/Math.max(w,h)),c=document.createElement("canvas");c.width=w*r;c.height=h*r;
-  c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+function render(src,w,h,mirror){
+  const c=document.createElement("canvas");c.width=FW;c.height=FH;const x=c.getContext("2d");
+  const s=Math.max(FW/w,FH/h),dw=w*s,dh=h*s;
+  x.save();if(mirror){x.translate(FW,0);x.scale(-1,1)}
+  x.drawImage(src,(FW-dw)/2,(FH-dh)/2,dw,dh);x.restore();
+  const p=FILTERS[S.f][1];if(Object.keys(p).length)applyFilter(x,p);
+  if(FR.complete&&FR.naturalWidth)x.drawImage(FR,0,0,FW,FH);
   let q=.72,u=c.toDataURL("image/jpeg",q);
   while(u.length>520000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}
   return u;
@@ -141,12 +200,12 @@ async function take(data){
 }
 $("#shot").onclick=()=>{
   const v=$("#v");
-  if(S.stream&&v.videoWidth)take(compress(v,v.videoWidth,v.videoHeight));
+  if(S.stream&&v.videoWidth)take(render(v,v.videoWidth,v.videoHeight,S.face==="user"&&S.mirror));
   else $("#file").click();
 };
 $("#file").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  const img=new Image();img.onload=()=>take(compress(img,img.naturalWidth,img.naturalHeight));img.src=URL.createObjectURL(f);e.target.value="";
+  const img=new Image();img.onload=()=>take(render(img,img.naturalWidth,img.naturalHeight,false));img.src=URL.createObjectURL(f);e.target.value="";
 };
 
 $("#mine").onclick=async()=>{
