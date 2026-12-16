@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Foto Pernikahan</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;padding:16px;background:#e6eee8;color:#14211b}
+button{padding:10px 14px;border:0;border-radius:8px;background:#14211b;color:#fff;cursor:pointer;margin:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:12px}
+figure{margin:0;background:#fff;border-radius:6px;overflow:hidden}
+figure img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+figcaption{padding:4px 6px;font-size:12px}
+#guests span{display:inline-block;background:#fff;border-radius:14px;padding:4px 10px;margin:3px;cursor:pointer}
+</style>
+</head>
+<body>
+<h2>Admin foto pernikahan</h2>
+<div id="top"><button id="login">Masuk dengan Google</button></div>
+<p id="stat"></p>
+<div id="guests"></div>
+<div id="grid"></div>
+<button id="more" hidden>Muat lagi</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+import {firebaseConfig,ADMIN_EMAIL} from "./firebase-config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,collectionGroup,getDocs,query,orderBy,limit,startAfter} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const auth=getAuth(initializeApp(firebaseConfig)),db=getFirestore(auth.app);
+const $=s=>document.querySelector(s),names={};let last=null,total=0;
+$("#login").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider());
+
+onAuthStateChanged(auth,async u=>{
+  if(!u||u.isAnonymous)return;
+  if(u.email!==ADMIN_EMAIL){$("#stat").textContent="Akun ini bukan admin.";return}
+  $("#top").innerHTML='<button id="zip">Unduh semua (ZIP per bagian)</button>';
+  $("#zip").onclick=zipAll;
+  const gs=await getDocs(collection(db,"guests"));
+  gs.forEach(d=>{names[d.id]=d.data().name;total+=d.data().count});
+  $("#stat").textContent=gs.size+" tamu, "+total+" foto";
+  $("#guests").innerHTML="";
+  gs.forEach(d=>{const s=document.createElement("span");s.textContent=d.data().name+" ("+d.data().count+")";s.onclick=()=>one(d.id);$("#guests").append(s)});
+  more(true);
+});
+
+function card(d){
+  const f=document.createElement("figure"),i=new Image();i.src=d.data().data;
+  const c=document.createElement("figcaption");c.textContent=(names[d.ref.parent.parent.id]||"?")+" #"+d.data().n;
+  f.append(i,c);$("#grid").append(f);
+}
+async function more(first){
+  if(first){$("#grid").textContent="";last=null}
+  const q=last?query(collectionGroup(db,"photos"),limit(48),startAfter(last)):query(collectionGroup(db,"photos"),limit(48));
+  const s=await getDocs(q);s.forEach(card);last=s.docs[s.docs.length-1]||null;$("#more").hidden=s.size<48;
+}
+$("#more").onclick=()=>more(false);
+async function one(id){
+  $("#grid").textContent="";$("#more").hidden=true;
+  (await getDocs(query(collection(db,"guests",id,"photos"),orderBy("n")))).forEach(card);
+}
+async function zipAll(){
+  const b=$("#zip");let z=new JSZip(),c=0,part=1;
+  const flush=async()=>{if(!c)return;const a=document.createElement("a");a.href=URL.createObjectURL(await z.generateAsync({type:"blob"}));a.download="foto-pernikahan-"+part++ +".zip";a.click();z=new JSZip();c=0};
+  for(const id in names){
+    const s=await getDocs(collection(db,"guests",id,"photos"));
+    for(const d of s.docs){
+      z.file(names[id].replace(/[^\w ]/g,"_")+"_"+d.data().n+".jpg",d.data().data.split(",")[1],{base64:true});
+      b.textContent="Menyiapkan... "+(++c);
+      if(c>=120)await flush();
+    }
+  }
+  await flush();b.textContent="Selesai. Unduh lagi";
+}
+</script>
+</body>
+</html>

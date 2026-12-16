@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function authed() { return request.auth != null; }
+    function admin() {
+      return authed()
+        && request.auth.token.email == 'emailanda@gmail.com'   // GANTI: sama dengan ADMIN_EMAIL
+        && request.auth.token.email_verified == true;
+    }
+    function docs() { return /databases/$(database)/documents; }
+
+    // Tamu: dokumen dikenali dari hash nama+PIN, jadi hanya yang tahu bisa membuka fotonya
+    match /guests/{g} {
+      allow get: if authed();
+      allow list: if admin();
+      allow create: if authed()
+        && request.resource.data.keys().hasOnly(['name','count','createdAt'])
+        && request.resource.data.count == 0
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+      allow update: if authed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 20;
+
+      match /photos/{p} {
+        allow get, list: if authed();
+        // Foto hanya boleh dibuat bila counter tamu DAN counter perangkat naik 1 di batch yang sama
+        allow create: if authed()
+          && request.resource.data.keys().hasOnly(['n','data','createdAt'])
+          && request.resource.data.n == getAfter(docs()/guests/$(g)).data.count
+          && request.resource.data.n == get(docs()/guests/$(g)).data.count + 1
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 600000
+          && getAfter(docs()/devices/$(request.auth.uid)).data.count ==
+             (exists(docs()/devices/$(request.auth.uid))
+               ? get(docs()/devices/$(request.auth.uid)).data.count : 0) + 1;
+      }
+    }
+
+    // Admin membaca semua foto (collection group)
+    match /{path=**}/photos/{p} { allow read: if admin(); }
+
+    // Batas 20 foto per perangkat (mencegah ganti nama di HP yang sama)
+    match /devices/{u} {
+      allow get: if authed() && request.auth.uid == u;
+      allow create: if authed() && request.auth.uid == u && request.resource.data.count == 1;
+      allow update: if authed() && request.auth.uid == u
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 20;
+    }
+  }
+}
