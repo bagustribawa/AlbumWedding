@@ -1,11 +1,12 @@
-// Isi dari Firebase Console > Project settings > Your apps (Web)
 export const firebaseConfig = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyCjUyF23vptBtNDpKplOk8DtAUqokSQBqQ",
+  authDomain: "album-bagus-dan-anggun.firebaseapp.com",
+  projectId: "album-bagus-dan-anggun",
+  storageBucket: "album-bagus-dan-anggun.firebasestorage.app",
+  messagingSenderId: "76655216565",
+  appId: "1:76655216565:web:68fb6ca228cb157c267bfc"
 };
-export const ADMIN_EMAIL = "emailanda@gmail.com"; // email Google Anda (untuk admin.html)
-export const EVENT_TITLE = "Pernikahan Bagus";      // judul di layar login
-export const SALT = "ganti-dengan-kata-acak";       // teks rahasia bebas, jangan diubah setelah acara mulai
+export const ADMIN_EMAIL = "emailanda@gmail.com"; // GANTI: email Google Anda (untuk admin.html)
+export const EVENT_TITLE = "Pernikahan Bagus & Anggun"; // judul di layar login
+export const SALT = "kopi-bali-7xq2m9-anggun";      // jangan diubah setelah acara mulai
 export const MAX = 20;                              // harus sama dengan firestore.rules
